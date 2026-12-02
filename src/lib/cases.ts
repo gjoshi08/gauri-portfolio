@@ -4,7 +4,11 @@ export type CaseFile = {
   no: string;
   title: string;
   kicker: string;
-  status: "Case Closed" | "Active" | "Cold";
+  status: "Case Closed" | "Active" | "Cold" | "Investigation in Progress";
+  /** Short investigative description shown on the case file card. */
+  brief?: string;
+  /** Retired from the public collection; the route keeps working. */
+  archived?: boolean;
   year: string;
 
   client: string;
@@ -32,9 +36,10 @@ export type CaseFile = {
   }[];
 };
 
-export const cases: CaseFile[] = [
+export const allCases: CaseFile[] = [
 {
   slug: "saarthi",
+  brief: "Why do prepared citizens still leave government offices without finishing their task? Eight field visits and seventeen interviews traced the confusion back to the system, then shaped a guide for before, during and after the visit.",
   no: "001",
   title: "Untangling Government Office Chaos",
   kicker: "Public Service UX Research",
@@ -83,6 +88,7 @@ export const cases: CaseFile[] = [
 },
    {
      slug: "paytm-chatbot",
+     brief: "When a payment fails, people need more than a transaction ID. An investigation into refund anxiety, and a chatbot that adapts to intent and reassures through clear next steps.",
      no: "002",
      title: "Designing Reassurance in Digital Payments",
      kicker: "Conversational UX · AI Chatbot",
@@ -123,6 +129,7 @@ export const cases: CaseFile[] = [
 
   {
     slug: "birds-of-gujarat",
+    brief: "How can facts about Gujarat's birds become a journey instead of a list? A scroll driven storytelling website built around visual hierarchy, motion and exploration.",
     no: "003" ,
     title: "Designing Nature Through Interactive Storytelling",
     kicker: "Information Design · Interactive Website",
@@ -162,6 +169,7 @@ export const cases: CaseFile[] = [
 
   {
     slug: "human-factors-dining",
+    archived: true,
     no: "004",
     title: "Reimagining Café Experiences Through Human Factors",
     kicker: "Human Factors · Interaction Design",
@@ -203,6 +211,7 @@ export const cases: CaseFile[] = [
 
   {
     slug: "flicky",
+    archived: true,
     no: "005" ,
     title: "Reimagining Wearable Interaction Through Smart Nails",
     kicker: "Future Interaction Design · Wearable Computing",
@@ -240,5 +249,63 @@ export const cases: CaseFile[] = [
 
     outcome: "The speculative wearable concept demonstrates how smart nails could provide a more intuitive and less intrusive way to interact with digital devices, enhancing the user experience through natural hand movements.",
   },
+  {
+    slug: "tradewise",
+    no: "004",
+    title: "TradeWise",
+    kicker: "Behavioural Design · Fintech",
+    status: "Case Closed",
+    year: "2026",
+    client: "Academic HCI Project",
+    role: "Interaction & Product Designer",
+    brief: "Emotions move markets, and they move traders too. An affect aware trading dashboard where AI offers insights and prompts, while the trader stays responsible for every decision.",
+    tags: ["Behavioural Design", "Affective Computing", "AI Insights", "Dashboard UX", "Fintech"],
+    summary: "TradeWise explores the behavioural challenges retail traders face and the relationship between emotional states and trading decisions, using the Circumplex Model of Affect, camera based affect estimation and AI assisted behavioural insights.",
+    problem: "Retail traders make decisions under emotional pressure, and those emotional states shape what they choose to do.",
+    insight: "Emotional state and trading behaviour are connected. Making that connection visible can prompt reflection before a decision is made.",
+    design: "A dashboard experience that estimates affect through the camera and surfaces AI assisted behavioural insights and prompts. The AI never executes trades or makes financial decisions; the trader remains responsible.",
+    outcome: "A simulated trading companion that compares each order with the trader's own plan, shows the market and the trader on the same Circumplex axes, and keeps every decision with the human. AI provides input; the human makes the decision.",
+  },
+  {
+    slug: "two-wheeler-dashboard",
+    no: "005",
+    title: "Two Wheeler Dashboard",
+    kicker: "Automotive HMI · Interaction Design",
+    status: "Investigation in Progress",
+    year: "2026",
+    client: "Ongoing Design Project",
+    role: "Interaction & Product Designer",
+    brief: "What does a rider need to understand in a single glance? This investigation is open: research and design are under way, and findings will be filed as the work develops.",
+    tags: ["Automotive HMI", "Interaction Design", "Glanceability", "In Progress"],
+    summary: "An ongoing investigation into the instrument cluster of a two wheeler. Research and design are in progress.",
+    problem: "Under investigation.",
+    insight: "Under investigation.",
+    design: "Under investigation.",
+    outcome: "Under investigation.",
+  },
+  {
+    slug: "threads-vs-bluesky",
+    archived: true,
+    no: "FI-D",
+    title: "Threads vs Bluesky",
+    kicker: "Field Investigation · Comparative UX",
+    status: "Case Closed",
+    year: "2025",
+    client: "Academic Project, DAU",
+    role: "UX Researcher",
+    brief: "Two microblogging platforms launched in 2023, examined side by side through Fogg's model, the Hook model, the Laws of UX and Nielsen's heuristics.",
+    tags: ["Comparative UX", "Behavioural Design", "Laws of UX", "Usability Heuristics"],
+    summary: "A user experience analysis of Threads and Bluesky across 32 principles from four frameworks, closed with an analysis of customer feedback.",
+    problem: "Two platforms set out to replace X (Twitter). Which one makes the experience easier to start, learn and return to?",
+    insight: "Threads borrows Instagram's familiar patterns and login; Bluesky trades familiarity for openness and user control.",
+    design: "Each principle compared with annotated screenshots from both apps and a verdict on whether the law is applied.",
+    outcome: "Threads applied 31 of 32 principles and Bluesky 14 of 32. Overall ratings: Threads 4.5, Bluesky 3.5.",
+  },
 ];
-export const getCase = (slug: string) => cases.find(c => c.slug === slug);
+
+/** The public collection: five case files, in order. */
+export const cases: CaseFile[] = allCases
+  .filter((c) => !c.archived)
+  .sort((a, b) => a.no.localeCompare(b.no));
+
+export const getCase = (slug: string) => allCases.find((c) => c.slug === slug);

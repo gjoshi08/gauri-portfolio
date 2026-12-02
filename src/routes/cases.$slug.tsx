@@ -12,13 +12,15 @@ import {
 } from "lucide-react";
 
 import { BureauNav, BureauFooter } from "@/Components/bureau-chrome";
-import { cases } from "@/lib/cases";
+import { cases, getCase } from "@/lib/cases";
+import { getStudy } from "@/lib/case-studies";
+import { CaseDossier } from "@/Components/dossier/case-dossier";
 
 const easeApple = [0.22, 1, 0.36, 1] as const;
 
 export const Route = createFileRoute("/cases/$slug")({
   loader: ({ params }) => {
-    const project = cases.find((item) => item.slug === params.slug);
+    const project = getCase(params.slug);
 
     if (!project) {
       throw notFound();
@@ -26,8 +28,24 @@ export const Route = createFileRoute("/cases/$slug")({
 
     return { project };
   },
-  component: CaseDetail,
+  head: ({ loaderData }) => ({
+    meta: loaderData
+      ? [
+          { title: `Case ${loaderData.project.no}: ${loaderData.project.title} · Gauri Joshi` },
+          { name: "description", content: loaderData.project.brief ?? loaderData.project.summary },
+          { property: "og:title", content: `${loaderData.project.title} · Design Investigation Bureau` },
+        ]
+      : [],
+  }),
+  component: CaseRoute,
 });
+
+/** Case files with a full dossier use the new template; others keep the earlier page. */
+function CaseRoute() {
+  const { project } = Route.useLoaderData();
+  const study = getStudy(project.slug);
+  return study ? <CaseDossier c={project} study={study} /> : <CaseDetail />;
+}
 
 function EvidenceLabel({
   children,
@@ -576,4 +594,4 @@ function CaseDetail() {
       <BureauFooter />
     </div>
   );
-}
+}
