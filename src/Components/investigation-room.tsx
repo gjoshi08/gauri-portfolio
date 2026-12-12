@@ -160,22 +160,37 @@ export function InvestigationRoom({ continueTo = "bureau-hq" }: { continueTo?: s
   // One JS-side progress value drives every layer, so all layers stay in lock-step.
   // Light, critically-damped smoothing: wheel/trackpad steps become one continuous move
   // without a floaty spring feel.
+  // Phones and touch screens ("lite"): native touch scrolling is already smooth, so the
+  // intro follows the finger directly and uses cheaper lighting and a transform-only keyhole.
+  const [lite, setLite] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px), (pointer: coarse)");
+    const on = () => setLite(mq.matches);
+    on();
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  const liteRef = useRef(false);
+  liteRef.current = lite;
+
   const smooth = useSpring(scrollYProgress, { stiffness: 260, damping: 42, mass: 0.5, restDelta: 0.0002 });
   const p = useMotionValue(reduce ? STATIC_P : 0);
   useMotionValueEvent(smooth, "change", (v) => {
-    if (!reduce) p.set(v);
+    if (!reduce && !liteRef.current) p.set(v);
+  });
+  useMotionValueEvent(scrollYProgress, "change", (v) => {
+    if (!reduce && liteRef.current) p.set(v);
   });
 
-  // React state only flips when the threshold is crossed — never on every scroll frame.
-  const [interactive, setInteractive] = useState(reduce);
-  const interactiveRef = useRef(reduce);
-  useMotionValueEvent(p, "change", (v) => {
-    const next = v >= T.interactive;
-    if (next !== interactiveRef.current) {
-      interactiveRef.current = next;
-      setInteractive(next);
-    }
-  });
+  // The wall becomes clickable past a threshold. This flips a data attribute on the section,
+  // never React state, so crossing it costs no re-render of the wall.
+  const setLive = (on: boolean) => {
+    const el = sectionRef.current;
+    if (!el) return;
+    if (on) el.dataset.live = "";
+    else delete el.dataset.live;
+  };
+  useMotionValueEvent(p, "change", (v) => setLive(reduce || v >= T.interactive));
 
   /* ---------- sizes ---------- */
   const [stage, setStage] = useState({ w: 0, h: 0 });
@@ -195,16 +210,43 @@ export function InvestigationRoom({ continueTo = "bureau-hq" }: { continueTo?: s
 
   useEffect(() => {
     p.set(reduce ? STATIC_P : scrollYProgress.get());
-    interactiveRef.current = reduce || p.get() >= T.interactive;
-    setInteractive(interactiveRef.current);
+    setLive(reduce || p.get() >= T.interactive);
   }, [reduce, p, scrollYProgress]);
 
   /* ---------- keyhole portal (mask grows from the keyhole until it fills the frame) ---------- */
   const sceneRef = useRef<HTMLDivElement>(null);
+  const doorRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = sceneRef.current;
     if (!el) return;
+    const door = doorRef.current;
+    if (lite && door && stage.w) {
+      // static keyhole hole in the door; only its transform changes while scrolling
+      const kw = Math.min(104, Math.max(70, stage.w * 0.065));
+      const kh = kw * KEYHOLE.aspect;
+      const cx = stage.w / 2;
+      const cy = stage.h * 0.4;
+      door.style.setProperty("--kh-size", `${kw}px ${kh}px`);
+      door.style.setProperty("--kh-pos", `${cx - kw * KEYHOLE.hx}px ${cy - kh * KEYHOLE.hy}px`);
+      door.style.transformOrigin = `${cx}px ${cy}px`;
+    }
     const update = (v: number) => {
+      if (lite && door) {
+        el.classList.add("ir-scene--open");
+        if (reduce || !stage.w) {
+          door.style.display = reduce ? "none" : "";
+          return;
+        }
+        const t = Math.min(1, Math.max(0, (v - T.door[0]) / (T.door[1] - T.door[0])));
+        const e = t * t * (3 - 2 * t);
+        const kw = Math.min(104, Math.max(70, stage.w * 0.065));
+        const full = (Math.hypot(stage.w / 2, stage.h * 0.6) * 1.08) / KEYHOLE.r;
+        const sc = Math.pow(full / kw, e);
+        door.style.transform = `scale(${sc})`;
+        door.style.opacity = String(e > 0.85 ? Math.max(0, (1 - e) / 0.15) : 1);
+        door.style.visibility = e >= 1 ? "hidden" : "visible";
+        return;
+      }
       if (reduce) {
         el.style.setProperty("--kh-size", "none");
         el.classList.add("ir-scene--open");
@@ -226,7 +268,7 @@ export function InvestigationRoom({ continueTo = "bureau-hq" }: { continueTo?: s
     };
     update(p.get());
     return p.on("change", update);
-  }, [p, stage, reduce]);
+  }, [p, stage, reduce, lite]);
 
   const brandOpacity = useTransform(p, [T.brandOut[0], T.brandOut[1]], [1, 0]);
   const brandY = useTransform(p, [0, T.brandOut[1]], ["0px", "28px"]);
@@ -245,6 +287,7 @@ export function InvestigationRoom({ continueTo = "bureau-hq" }: { continueTo?: s
   ]);
   const tint = useTransform(p, [0, T.tint[0], T.tint[1], T.tint[2], T.outro[0], 1], [0.9, 0.88, 0.55, 0.14, 0.14, 0.4]);
   const warm = useTransform(p, [T.tint[1], T.tint[2]], [0, 1]);
+  const spotFade = useTransform(p, [T.spot[0], T.spot[3]], [1, 0]);
 
   /* ---------- foreground ---------- */
   const wordOpacity = useTransform(p, [...T.word], [0, 0.88, 0.88, 0]);
@@ -273,9 +316,11 @@ export function InvestigationRoom({ continueTo = "bureau-hq" }: { continueTo?: s
       <section
         ref={sectionRef}
         aria-label="Design Investigation Bureau — evidence wall"
-        className={`ir-root ${reduce ? "ir-root--static" : "h-[420vh] md:h-[520vh]"}`}
+        className={`ir-root ${lite ? "ir-root--lite" : ""} ${reduce ? "ir-root--static" : "h-[300vh] md:h-[520vh]"}`}
       >
         <div ref={stageRef} className={reduce ? "ir-stage relative" : "ir-stage sticky top-0"}>
+          {/* Phones: the dark door with a keyhole cut out, scaled with transform only */}
+          {lite && !reduce && <div ref={doorRef} className="ir-door" aria-hidden />}
           {/* ---------- Layer 0 — paper threshold (before the door opens) ---------- */}
           {!reduce && (
             <motion.div className="ir-threshold" style={{ opacity: brandOpacity, y: brandY }}>
@@ -322,7 +367,7 @@ export function InvestigationRoom({ continueTo = "bureau-hq" }: { continueTo?: s
 
               <ul className="ir-featured" aria-label="Case files">
                 {FEATURED.map((f) => (
-                  <FeaturedPiece key={f.id} f={f} interactive={interactive} onFocus={revealForFocus} />
+                  <FeaturedPiece key={f.id} f={f} onFocus={revealForFocus} />
                 ))}
               </ul>
 
@@ -333,7 +378,11 @@ export function InvestigationRoom({ continueTo = "bureau-hq" }: { continueTo?: s
             <motion.div className="ir-tint" style={{ opacity: tint }} aria-hidden />
             <motion.div
               className="ir-spot"
-              style={{ "--spot-r": reduce ? "135vmax" : spotR } as unknown as CSSProperties}
+              style={
+                (lite
+                  ? { "--spot-r": "40vmin", opacity: reduce ? 0 : spotFade }
+                  : { "--spot-r": reduce ? "135vmax" : spotR }) as unknown as CSSProperties
+              }
               aria-hidden
             />
             <motion.div className="ir-warm" style={{ opacity: reduce ? 1 : warm }} aria-hidden />
@@ -416,7 +465,7 @@ function FillerPiece({ f }: { f: Filler }) {
   if (f.kind === "img") {
     return (
       <div className="ir-scrap ir-scrap--img" style={spotVars(f.d, f.m)}>
-        <img src={WALL_DIR + f.src} alt="" width={f.iw} height={f.ih} loading="lazy" decoding="async" />
+        <img src={WALL_DIR + f.src} alt="" width={f.iw} height={f.ih} decoding="async" />
       </div>
     );
   }
@@ -432,15 +481,7 @@ function FillerPiece({ f }: { f: Filler }) {
   );
 }
 
-function FeaturedPiece({
-  f,
-  interactive,
-  onFocus,
-}: {
-  f: Featured;
-  interactive: boolean;
-  onFocus: () => void;
-}) {
+function FeaturedPiece({ f, onFocus }: { f: Featured; onFocus: () => void }) {
   if (f.kind === "research") {
     return (
       <li className="ir-piece" style={spotVars(f.d, f.m)}>
@@ -471,7 +512,7 @@ function FeaturedPiece({
         to="/cases/$slug"
         params={{ slug: c.slug }}
         onFocus={onFocus}
-        className={`ir-card ${interactive ? "" : "ir-card--inert"}`}
+        className="ir-card"
         aria-label={`Case ${c.no}: ${c.title}`}
       >
         {v ? (

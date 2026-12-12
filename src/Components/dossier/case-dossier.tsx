@@ -811,7 +811,7 @@ function BlockView({ block: b, onZoom }: { block: Block; onZoom: Zoom }) {
       return (
         <div className="cf2-box">
           <p className="type-typewriter cf2-box__label">
-            {b.title} · n = {b.total}
+            {b.title} · n = {b.n ?? b.total}
           </p>
           <ul className="cf2-bars">
             {b.items.map((it) => (
@@ -821,12 +821,23 @@ function BlockView({ block: b, onZoom }: { block: Block; onZoom: Zoom }) {
                   <span className="cf2-bars__fill" style={{ width: `${(it.count / b.total) * 100}%` }} />
                 </span>
                 <span className="type-typewriter cf2-bars__n">
-                  {it.count}/{b.total}
+                  {b.percent ? `${it.count}%` : `${it.count}/${b.total}`}
                 </span>
               </li>
             ))}
           </ul>
         </div>
+      );
+
+    case "link":
+      return (
+        <a href={b.url} target="_blank" rel="noopener noreferrer" className="cf3-link">
+          <span className="type-typewriter cf3-link__kicker">Live evidence</span>
+          <span className="type-serif cf3-link__label">
+            {b.label} <ArrowUpRight className="inline h-4 w-4" />
+          </span>
+          {b.note && <span className="cf3-link__note">{b.note}</span>}
+        </a>
       );
 
     case "exhibit":

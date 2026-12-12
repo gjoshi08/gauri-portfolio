@@ -15,7 +15,8 @@ export type Block =
   | { kind: "tally"; items: { value: string; label: string }[] }
   | { kind: "photos"; items: (Img & { caption: string })[] }
   | { kind: "statements"; items: { quote: string; label: string }[] }
-  | { kind: "bars"; title: string; total: number; items: { label: string; count: number }[] }
+  | { kind: "bars"; title: string; total: number; items: { label: string; count: number }[]; percent?: boolean; n?: number }
+  | { kind: "link"; label: string; url: string; note?: string }
   | { kind: "exhibit"; image: Img; caption: string; label?: string; wide?: boolean }
   | { kind: "pair"; items: (Img & { caption: string })[] }
   | { kind: "plates"; items: (Img & { caption: string })[] }

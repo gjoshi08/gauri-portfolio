@@ -62,11 +62,15 @@ function Resume() {
             </a>
           </div>
 
-          <div className="mt-12 border border-ink/10 bg-paper-deep">
+          {/* Phones rarely show a PDF inside a page, so they get an image of it instead */}
+          <a href="/resume.pdf" target="_blank" rel="noopener noreferrer" className="mt-10 block border border-ink/10 bg-white shadow-paper md:hidden">
+            <img src="/images/resume-page.webp" alt="Résumé of Gauri Joshi, page 1" width={1445} height={1870} className="block h-auto w-full" />
+          </a>
+          <div className="mt-12 hidden border border-ink/10 bg-paper-deep md:block">
             <iframe
               src="/resume.pdf"
               title="Résumé of Gauri Joshi"
-              className="w-full h-[75vh] bg-paper"
+              className="w-full h-[80vh] bg-paper"
             />
           </div>
 

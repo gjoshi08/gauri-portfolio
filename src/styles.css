@@ -2190,7 +2190,7 @@ a.ir-card:focus-visible {
   transform: rotate(calc(var(--r) * 0.3)) translateY(-8px) scale(1.035);
 }
 a.ir-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; }
-.ir-card--inert { pointer-events: none; }
+.ir-root:not([data-live]) .ir-card { pointer-events: none; }
 .ir-featured:has(a.ir-card:hover) a.ir-card:not(:hover) { filter: brightness(0.7) saturate(0.8) drop-shadow(0 20px 24px rgba(0, 0, 0, 0.6)); }
 
 .ir-photo img { display: block; width: 100%; height: auto; filter: sepia(0.1) contrast(1.03) saturate(0.95); }
@@ -2866,7 +2866,7 @@ a.ir-card:hover .ir-photo, a.ir-card:focus-visible .ir-photo { outline-color: ok
 }
 .ls-contact__row:hover, .ls-contact__row:focus-visible { color: var(--gold); padding-left: 0.4rem; outline: none; }
 .ls-contact__kind { font-size: 0.6rem; letter-spacing: 0.3em; text-transform: uppercase; color: oklch(0.955 0.018 85 / 0.55); }
-.ls-contact__value { font-family: var(--font-display); font-size: 1.05rem; overflow-wrap: anywhere; }
+.ls-contact__value { min-width: 0; font-family: var(--font-display); font-size: clamp(0.92rem, 3.9vw, 1.05rem); overflow-wrap: break-word; }
 
 @media (prefers-reduced-motion: reduce) {
   .ls-live, .ls-tv__dot { animation: none; }
@@ -3449,3 +3449,50 @@ a.ir-card:hover .ir-photo, a.ir-card:focus-visible .ir-photo { outline-color: ok
 .fi-photo__qr span { font-size: 0.42rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--wax); white-space: nowrap; }
 .fi-photo__open { position: absolute; left: 50%; bottom: -0.9rem; transform: translateX(-50%) rotate(-2deg); padding: 0.25rem 0.6rem; background: #23201e; color: #f3ecdf; font-size: 0.5rem; letter-spacing: 0.2em; text-transform: uppercase; white-space: nowrap; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5); }
 @media (max-width: 767px) { .fi-photo__qr { display: none; } }
+
+
+/* =====================================================================
+   INTRO PERFORMANCE: keep animated layers off the wall's paint layer,
+   and a "lite" intro for phones / touch screens
+   ===================================================================== */
+.ir-strings { will-change: transform; }
+.ir-dim, .ir-warm, .ir-caption, .ir-spot { will-change: opacity; }
+
+.ir-root--lite .ir-scene { -webkit-mask-image: none; mask-image: none; z-index: 0; }
+.ir-door {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(26vmax 22vmax at 50% 40%, oklch(0.42 0.15 25 / 0.32), transparent 70%),
+    radial-gradient(120% 90% at 50% 40%, transparent 35%, oklch(0.06 0.008 30 / 0.92) 100%),
+    url("/images/intro/wall-texture.webp") center / cover,
+    var(--ir-dark);
+  -webkit-mask-image: linear-gradient(#000, #000), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 160'%3E%3Cpath d='M 38 74.66 A 32 32 0 1 1 62 74.66 L 72 150 L 28 150 Z' fill='white'/%3E%3C/svg%3E");
+  mask-image: linear-gradient(#000, #000), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 160'%3E%3Cpath d='M 38 74.66 A 32 32 0 1 1 62 74.66 L 72 150 L 28 150 Z' fill='white'/%3E%3C/svg%3E");
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%, var(--kh-size, 90px 144px);
+  mask-size: 100% 100%, var(--kh-size, 90px 144px);
+  -webkit-mask-position: 0 0, var(--kh-pos, calc(50% - 45px) calc(40% - 40px));
+  mask-position: 0 0, var(--kh-pos, calc(50% - 45px) calc(40% - 40px));
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  will-change: transform, opacity;
+}
+.ir-root--lite .ir-portal { z-index: 2; }
+.ir-root--lite .ir-threshold, .ir-root--lite .ir-cue { z-index: 3; }
+.ir-root--lite .ir-tint { mix-blend-mode: normal; background: oklch(0.3 0.11 25 / 0.7); }
+.ir-root--lite .ir-warm, .ir-root--lite .ir-grain, .ir-root--lite .ir-spot::after { display: none; }
+.ir-root--lite a.ir-card { filter: none; box-shadow: 0 12px 20px -6px rgba(0, 0, 0, 0.65), 0 2px 3px rgba(0, 0, 0, 0.4); }
+.ir-root--lite .ir-card--research { filter: none; }
+.ir-root--lite .ir-photo img, .ir-root--lite .ir-scrap img { filter: none; }
+@media (max-width: 479px) { .ls-contact__row { grid-template-columns: 4.6rem 1fr auto; gap: 0.6rem; } }
+
+/* live-prototype link on a case file page */
+.cf3-link { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.9rem 1.1rem; background: #23201e; color: #f3ecdf; box-shadow: 0 10px 20px -12px rgba(0, 0, 0, 0.7); transform: rotate(-0.6deg); transition: transform 0.3s, background 0.3s; }
+.cf3-link:hover, .cf3-link:focus-visible { background: var(--wax); transform: rotate(0deg) translateY(-2px); }
+.cf3-link__kicker { font-size: 0.58rem; letter-spacing: 0.26em; text-transform: uppercase; color: var(--gold); }
+.cf3-link__label { font-size: 1.3rem; line-height: 1.2; }
+.cf3-link__note { font-size: 0.8rem; line-height: 1.4; color: rgba(243, 236, 223, 0.75); }
